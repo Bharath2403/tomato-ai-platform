@@ -27,6 +27,21 @@ def _local_deterministic_embedding(text: str) -> list[float]:
 
 
 async def get_embedding(text: str) -> list[float]:
+    """Use free Gemini embedding API (text-embedding-004) with local fallback."""
+    if settings.gemini_api_key:
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key={settings.gemini_api_key}",
+                    json={"model": "models/text-embedding-004", "content": {"parts": [{"text": text}]}},
+                )
+                if resp.status_code == 200:
+                    emb = resp.json()["embedding"]["values"]
+                    if len(emb) < EMBEDDING_DIM:
+                        emb.extend([0.0] * (EMBEDDING_DIM - len(emb)))
+                    return emb[:EMBEDDING_DIM]
+        except Exception:
+            pass
     if settings.openai_api_key:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
@@ -36,8 +51,7 @@ async def get_embedding(text: str) -> list[float]:
                     json={"model": "text-embedding-3-small", "input": text},
                 )
                 if resp.status_code == 200:
-                    data = resp.json()
-                    return data["data"][0]["embedding"]
+                    return resp.json()["data"][0]["embedding"]
         except Exception:
             pass
     return _local_deterministic_embedding(text)
