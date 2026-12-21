@@ -85,6 +85,14 @@ async def get_metrics(
 
 @router.get("/stream")
 async def stream_live_traces(redis_client: aioredis.Redis = Depends(get_redis)):
+    if not hasattr(redis_client, "pubsub"):
+        async def _heartbeat_only():
+            while True:
+                yield ": heartbeat\n\n"
+                await asyncio.sleep(2.0)
+
+        return StreamingResponse(_heartbeat_only(), media_type="text/event-stream")
+
     pubsub = redis_client.pubsub()
     await pubsub.subscribe(TRACE_PUBSUB_CHANNEL)
 

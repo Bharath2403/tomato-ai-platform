@@ -1,14 +1,20 @@
 from collections.abc import AsyncIterator
+import os
 from pathlib import Path
 import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from control_plane.inmemory_redis import InMemoryRedis
 from gateway.config import settings
 
 engine = create_async_engine(settings.database_url, pool_size=20, max_overflow=20, pool_pre_ping=True)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-redis_pool = aioredis.from_url(settings.redis_url, decode_responses=False)
+_raw_redis_url = os.getenv("REDIS_URL", "")
+if not _raw_redis_url or (os.getenv("VERCEL") == "1" and "localhost" in _raw_redis_url):
+    redis_pool: aioredis.Redis | InMemoryRedis = InMemoryRedis()
+else:
+    redis_pool = aioredis.from_url(_raw_redis_url, decode_responses=False)
 
 
 async def ensure_schema_initialized() -> None:
