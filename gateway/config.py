@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     enable_shadow_traffic: bool = False
     shadow_provider: str = "gemini"
-    shadow_model: str = "gemini-2.5-flash"
+    shadow_model: str = "gemini-3.8-flash"
 
 
 settings = Settings()
@@ -40,8 +40,7 @@ COST_PER_1K_TOKENS_INR: dict[str, dict[str, dict[str, float]]] = {
         "llama-3.3-70b-versatile": {"input": 0.049, "output": 0.066},
     },
     "gemini": {
-        "gemini-2.5-flash": {"input": 0.006, "output": 0.025},
-        "gemini-2.5-pro": {"input": 0.104, "output": 0.42},
+        "gemini-3.8-flash": {"input": 0.006, "output": 0.025},
     },
 }
 

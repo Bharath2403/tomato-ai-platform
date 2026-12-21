@@ -4,21 +4,18 @@ from gateway.providers.registry import MODEL_TO_PROVIDER
 
 ROUTING_POLICIES: dict[str, list[tuple[str, str]]] = {
     "cheapest": [
-        ("gemini", "gemini-2.5-flash"),
+        ("gemini", "gemini-3.8-flash"),
         ("groq", "llama-3.1-8b-instant"),
         ("groq", "llama-3.3-70b-versatile"),
-        ("gemini", "gemini-2.5-pro"),
     ],
     "fastest": [
         ("groq", "llama-3.1-8b-instant"),
-        ("gemini", "gemini-2.5-flash"),
+        ("gemini", "gemini-3.8-flash"),
         ("groq", "llama-3.3-70b-versatile"),
-        ("gemini", "gemini-2.5-pro"),
     ],
     "quality": [
         ("groq", "llama-3.3-70b-versatile"),
-        ("gemini", "gemini-2.5-pro"),
-        ("gemini", "gemini-2.5-flash"),
+        ("gemini", "gemini-3.8-flash"),
         ("groq", "llama-3.1-8b-instant"),
     ],
 }
@@ -45,7 +42,7 @@ def resolve_route_candidates(
             chosen_model = ab_test_config.get("model_a", "llama-3.3-70b-versatile")
             ab_variant = "A"
         else:
-            chosen_model = ab_test_config.get("model_b", "gemini-2.5-flash")
+            chosen_model = ab_test_config.get("model_b", "gemini-3.8-flash")
             ab_variant = "B"
         provider = MODEL_TO_PROVIDER.get(chosen_model)
         if provider:

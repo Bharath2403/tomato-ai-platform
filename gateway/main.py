@@ -64,12 +64,18 @@ async def _persist_trace(redis_client: aioredis.Redis, trace_data: dict[str, Any
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    worker_task = None
     try:
         await ensure_schema_initialized()
         await seed_budgets_from_db(redis_pool)
+        if os.getenv("RUN_EMBEDDED_WORKER", "false").lower() == "true" and os.getenv("REDIS_URL"):
+            from trace_worker.main import run_worker
+            worker_task = asyncio.create_task(run_worker())
     except Exception:
         pass
     yield
+    if worker_task:
+        worker_task.cancel()
 
 
 app = FastAPI(title="Tomato AI Platform Gateway", version="1.0.0", lifespan=lifespan)

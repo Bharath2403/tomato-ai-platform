@@ -10,8 +10,7 @@ PROVIDERS: dict[str, BaseProvider] = {
 MODEL_TO_PROVIDER: dict[str, str] = {
     "llama-3.1-8b-instant": "groq",
     "llama-3.3-70b-versatile": "groq",
-    "gemini-2.5-flash": "gemini",
-    "gemini-2.5-pro": "gemini",
+    "gemini-3.8-flash": "gemini",
 }
 
 

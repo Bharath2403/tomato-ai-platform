@@ -28,6 +28,7 @@ async def execute_with_fallback(
 ) -> tuple[dict[str, Any], str, str, bool]:
     """Try candidate providers with retries, backoff, chaos simulation, and circuit breaker."""
     last_error: Exception | None = None
+    errors: list[str] = []
     fallback_used = False
 
     for idx, (provider_name, model) in enumerate(candidates):
@@ -36,10 +37,12 @@ async def execute_with_fallback(
 
         if chaos_fail_provider and provider_name == chaos_fail_provider:
             last_error = ProviderError(provider_name, 503, f"Chaos simulated failure for {provider_name}")
+            errors.append(f"{provider_name}: chaos")
             continue
 
         if not await circuit_breaker.is_available(provider_name):
             last_error = ProviderError(provider_name, 503, f"Circuit breaker OPEN for {provider_name}")
+            errors.append(f"{provider_name}: circuit_open")
             continue
 
         provider = get_provider(provider_name)
@@ -53,6 +56,7 @@ async def execute_with_fallback(
                 return result, provider_name, model, fallback_used
             except ProviderError as exc:
                 last_error = exc
+                errors.append(f"{provider_name}({model})[{exc.status_code}]: {exc.message[:120]}")
                 if exc.status_code in RETRYABLE_STATUS_CODES:
                     await circuit_breaker.record_failure(provider_name)
                     if attempt < max_retries_per_provider:
@@ -60,7 +64,7 @@ async def execute_with_fallback(
                         continue
                 break
 
-    raise last_error or ProviderError("gateway", 503, "All providers unavailable")
+    raise ProviderError("gateway", 503, " | ".join(errors) if errors else str(last_error or "All providers unavailable"))
 
 
 async def stream_with_fallback(
