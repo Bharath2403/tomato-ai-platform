@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import httpx
 from sqlalchemy import text
@@ -53,8 +54,17 @@ async def execute_eval_run(run_id: str, api_key: str) -> None:
         (run["version_b"], run["model_b"]),
     ]
 
-    gateway_url = f"http://127.0.0.1:{settings.gateway_port}/v1/chat/completions"
-    async with httpx.AsyncClient(timeout=45.0) as client:
+    from gateway.main import app as gateway_app
+
+    use_asgi = os.getenv("VERCEL") == "1"
+    client_kwargs: dict = {"timeout": 45.0}
+    if use_asgi:
+        client_kwargs["transport"] = httpx.ASGITransport(app=gateway_app)
+        gateway_url = "http://gateway.local/v1/chat/completions"
+    else:
+        gateway_url = f"http://127.0.0.1:{settings.gateway_port}/v1/chat/completions"
+
+    async with httpx.AsyncClient(**client_kwargs) as client:
         for ver, model in combos:
             key = f"v{ver}_{model}"
             scores, latencies, costs = [], [], []

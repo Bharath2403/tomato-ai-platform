@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -145,6 +146,9 @@ async def start_eval_run(payload: TriggerEvalPayload, db: AsyncSession = Depends
     ).first()
     await db.commit()
     run_id = row[0]
+    if os.getenv("VERCEL") == "1":
+        await execute_eval_run(run_id, payload.api_key)
+        return {"run_id": run_id, "status": "completed"}
     asyncio.create_task(execute_eval_run(run_id, payload.api_key))
     return {"run_id": run_id, "status": "running"}
 

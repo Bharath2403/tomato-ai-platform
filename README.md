@@ -19,7 +19,12 @@ docker compose up --build -d
 python -m scripts.seed_data
 ```
 
-Open `http://localhost:8000` for the Observability & Admin UI.
+Open `http://localhost:8000` (or live deployment: **https://tomato-ai-platform.vercel.app**) for the Observability & Admin UI.
+
+## Live Verification (Evals + Refund Agent + 50-Stream Load Test)
+```bash
+python -m scripts.verify_live https://tomato-ai-platform.vercel.app
+```
 
 ## Automated Eval Hooks
 Enabled when `ENABLE_EVAL_HOOKS=true`:
