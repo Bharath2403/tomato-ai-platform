@@ -14,7 +14,13 @@ import redis.asyncio as aioredis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from control_plane.database import AsyncSessionLocal, get_db, get_redis, redis_pool
+from control_plane.database import (
+    AsyncSessionLocal,
+    ensure_schema_initialized,
+    get_db,
+    get_redis,
+    redis_pool,
+)
 from control_plane.routes import eval_hooks, prompts, teams
 from dashboard import api as dashboard_api
 from gateway.cache.semantic_cache import is_cacheable, lookup_semantic_cache, store_semantic_cache
@@ -59,6 +65,7 @@ async def _persist_trace(redis_client: aioredis.Redis, trace_data: dict[str, Any
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
+        await ensure_schema_initialized()
         await seed_budgets_from_db(redis_pool)
     except Exception:
         pass
