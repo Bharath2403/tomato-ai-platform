@@ -16,9 +16,14 @@ if not _raw_redis_url or (os.getenv("VERCEL") == "1" and "localhost" in _raw_red
 else:
     redis_pool = aioredis.from_url(_raw_redis_url, decode_responses=False)
 
+_schema_ready = False
+
 
 async def ensure_schema_initialized() -> None:
-    """Idempotently run db/init.sql on startup so no manual SQL Editor step is needed."""
+    """Idempotently run db/init.sql once per process so Vercel/serverless never misses schema."""
+    global _schema_ready
+    if _schema_ready:
+        return
     init_path = Path(__file__).resolve().parent.parent / "db" / "init.sql"
     if not init_path.exists():
         return
@@ -26,9 +31,11 @@ async def ensure_schema_initialized() -> None:
     async with engine.begin() as conn:
         raw_conn = await conn.get_raw_connection()
         await raw_conn.driver_connection.execute(sql_script)
+    _schema_ready = True
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
+    await ensure_schema_initialized()
     async with AsyncSessionLocal() as session:
         yield session
 

@@ -95,7 +95,14 @@ async def serve_dashboard():
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy"}
+    db_status = "ok"
+    try:
+        await ensure_schema_initialized()
+        async with AsyncSessionLocal() as db:
+            await db.execute(text("SELECT 1"))
+    except Exception as exc:
+        db_status = f"error: {type(exc).__name__}: {exc}"
+    return {"status": "healthy" if db_status == "ok" else "degraded", "db": db_status}
 
 
 async def _resolve_prompt_if_needed(

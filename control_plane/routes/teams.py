@@ -4,7 +4,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 import redis.asyncio as aioredis
-from sqlalchemy import text
+from sqlalchemy import Text, bindparam, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.database import get_db, get_redis
@@ -52,13 +53,15 @@ async def create_team(payload: CreateTeamPayload, db: AsyncSession = Depends(get
     if existing:
         raise HTTPException(status_code=409, detail="Team name already exists")
 
+    insert_team = text("""
+        INSERT INTO teams (name, routing_policy, budget_inr, token_budget, rpm_limit, blocked_topics)
+        VALUES (:name, :policy, :budget_inr, :token_budget, :rpm, :topics)
+        RETURNING id::text, name, routing_policy, budget_inr::float, rpm_limit
+    """).bindparams(bindparam("topics", type_=ARRAY(Text)))
+
     row = (
         await db.execute(
-            text("""
-                INSERT INTO teams (name, routing_policy, budget_inr, token_budget, rpm_limit, blocked_topics)
-                VALUES (:name, :policy, :budget_inr, :token_budget, :rpm, CAST(:topics AS text[]))
-                RETURNING id::text, name, routing_policy, budget_inr::float, rpm_limit
-            """),
+            insert_team,
             {
                 "name": payload.name,
                 "policy": payload.routing_policy,
@@ -104,7 +107,7 @@ async def update_team(
         updates.append("rpm_limit = :rpm_limit")
         params["rpm_limit"] = payload.rpm_limit
     if payload.blocked_topics is not None:
-        updates.append("blocked_topics = CAST(:blocked_topics AS text[])")
+        updates.append("blocked_topics = :blocked_topics")
         params["blocked_topics"] = payload.blocked_topics
     if payload.ab_test_config is not None:
         updates.append("ab_test_config = CAST(:ab_test_config AS jsonb)")
@@ -113,10 +116,10 @@ async def update_team(
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update")
 
-    await db.execute(
-        text(f"UPDATE teams SET {', '.join(updates)} WHERE id = CAST(:team_id AS UUID)"),
-        params,
-    )
+    stmt = text(f"UPDATE teams SET {', '.join(updates)} WHERE id = CAST(:team_id AS UUID)")
+    if payload.blocked_topics is not None:
+        stmt = stmt.bindparams(bindparam("blocked_topics", type_=ARRAY(Text)))
+    await db.execute(stmt, params)
     await db.commit()
 
     # Invalidate auth cache keys so updates apply immediately

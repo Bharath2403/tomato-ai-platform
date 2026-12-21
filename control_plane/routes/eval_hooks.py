@@ -1,7 +1,8 @@
 import secrets
 import uuid
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import text
+from sqlalchemy import Text, bindparam, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.database import get_db
@@ -29,13 +30,15 @@ async def create_eval_team(
     raw_key = f"tom_{secrets.token_urlsafe(24)}"
     key_hash = hash_api_key(raw_key)
 
+    insert_team = text("""
+        INSERT INTO teams (name, routing_policy, budget_inr, token_budget, rpm_limit, blocked_topics)
+        VALUES (:name, :policy, :budget_inr, :token_budget, :rpm, :topics)
+        RETURNING id::text
+    """).bindparams(bindparam("topics", type_=ARRAY(Text)))
+
     team_row = (
         await db.execute(
-            text("""
-                INSERT INTO teams (name, routing_policy, budget_inr, token_budget, rpm_limit, blocked_topics)
-                VALUES (:name, :policy, :budget_inr, :token_budget, :rpm, CAST(:topics AS text[]))
-                RETURNING id::text
-            """),
+            insert_team,
             {
                 "name": team_name,
                 "policy": req.routing_policy,
