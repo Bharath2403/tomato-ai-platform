@@ -15,13 +15,13 @@ class OpenAICompatibleProvider(BaseProvider):
         base_url: str,
         api_key: str,
         default_models: list[str],
-        timeout_seconds: float = 45.0,
+        timeout_seconds: float = 8.0,
     ):
         self.name = name
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key.strip()
         self.default_models = default_models
-        self.timeout = httpx.Timeout(timeout_seconds, connect=10.0)
+        self.timeout = httpx.Timeout(timeout_seconds, connect=4.0)
 
     def _headers(self) -> dict[str, str]:
         return {

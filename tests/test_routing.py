@@ -4,7 +4,7 @@ from gateway.routing.router import resolve_route_candidates
 
 def test_auto_routing_policies():
     cheapest, _ = resolve_route_candidates("auto", "cheapest")
-    assert cheapest[0] == ("gemini", "gemini-flash-latest")
+    assert cheapest[0] == ("groq", "openai/gpt-oss-20b")
 
     fastest, _ = resolve_route_candidates("auto", "fastest")
     assert fastest[0] == ("groq", "openai/gpt-oss-20b")

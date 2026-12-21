@@ -22,7 +22,7 @@ async def run_refund_agent(user_message: str, api_key: str) -> str:
         {"role": "user", "content": user_message},
     ]
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
+    async with httpx.AsyncClient(timeout=60.0) as client:
         for _ in range(6):
             resp = await client.post(
                 f"{GATEWAY_URL}/v1/chat/completions",

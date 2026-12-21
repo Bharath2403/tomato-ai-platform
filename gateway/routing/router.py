@@ -4,8 +4,8 @@ from gateway.providers.registry import MODEL_TO_PROVIDER
 
 ROUTING_POLICIES: dict[str, list[tuple[str, str]]] = {
     "cheapest": [
-        ("gemini", "gemini-flash-latest"),
         ("groq", "openai/gpt-oss-20b"),
+        ("gemini", "gemini-flash-latest"),
         ("groq", "openai/gpt-oss-120b"),
         ("gemini", "gemini-3.8-flash"),
     ],
