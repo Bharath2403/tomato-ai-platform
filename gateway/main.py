@@ -407,33 +407,39 @@ async def chat_completions(
     cost_inr = compute_cost_inr(used_provider, used_model, tokens_in, tokens_out)
     total_ms = int((time.perf_counter() - req_start) * 1000)
 
-    # [10] Async post-processing (BackgroundTasks works on both Uvicorn & Vercel ASGI)
-    background_tasks.add_task(record_usage, team_id, tokens_in, tokens_out, cost_inr, redis_client)
-    if cache_eligible:
-        background_tasks.add_task(
-            store_semantic_cache, team_id, sanitized_messages, req.model, resp_data
-        )
-    background_tasks.add_task(
-        _persist_trace,
-        redis_client,
-        {
-            "request_id": request_id,
-            "team_id": team_id,
-            "routing_policy": team["routing_policy"],
-            "provider": used_provider,
-            "model": used_model,
-            "tokens_in": tokens_in,
-            "tokens_out": tokens_out,
-            "cost_inr": cost_inr,
-            "latency_ms": total_ms,
-            "gateway_overhead_ms": pre_provider_ms,
-            "cache_hit": False,
-            "fallback_used": fallback_used,
-            "pii_redacted": pii_redacted,
-            "ab_variant": ab_variant,
-            "status": "success",
-        },
-    )
+    # [10] Post-processing: await on Vercel serverless so lambda doesn't freeze before DB writes
+    trace_payload = {
+        "request_id": request_id,
+        "team_id": team_id,
+        "routing_policy": team["routing_policy"],
+        "provider": used_provider,
+        "model": used_model,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "cost_inr": cost_inr,
+        "latency_ms": total_ms,
+        "gateway_overhead_ms": pre_provider_ms,
+        "cache_hit": False,
+        "fallback_used": fallback_used,
+        "pii_redacted": pii_redacted,
+        "ab_variant": ab_variant,
+        "status": "success",
+    }
+    if IS_VERCEL:
+        tasks = [
+            record_usage(team_id, tokens_in, tokens_out, cost_inr, redis_client),
+            _persist_trace(redis_client, trace_payload),
+        ]
+        if cache_eligible:
+            tasks.append(store_semantic_cache(team_id, sanitized_messages, req.model, resp_data))
+        await asyncio.gather(*tasks, return_exceptions=True)
+    else:
+        background_tasks.add_task(record_usage, team_id, tokens_in, tokens_out, cost_inr, redis_client)
+        if cache_eligible:
+            background_tasks.add_task(
+                store_semantic_cache, team_id, sanitized_messages, req.model, resp_data
+            )
+        background_tasks.add_task(_persist_trace, redis_client, trace_payload)
     if settings.enable_shadow_traffic:
         content_txt = resp_data["choices"][0]["message"].get("content") or ""
         asyncio.create_task(

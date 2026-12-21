@@ -39,7 +39,7 @@ async function loadMetrics() {
   document.getElementById('kpi-latency').textContent = `${s.p50_latency_ms} / ${s.p95_latency_ms} ms`;
   document.getElementById('kpi-error').textContent = `${s.error_rate_pct}%`;
   document.getElementById('kpi-cache').textContent = `${s.cache_hit_rate_pct}%`;
-  document.getElementById('kpi-spend').textContent = `₹${Number(s.total_spend_inr).toFixed(2)}`;
+  document.getElementById('kpi-spend').textContent = `₹${Number(s.total_spend_inr).toFixed(4)}`;
 
   const healthEl = document.getElementById('provider-health');
   healthEl.innerHTML = Object.entries(data.provider_health || {}).map(([prov, state]) => {
@@ -82,7 +82,7 @@ async function loadTeams() {
         <td class="py-2.5 font-medium text-white">${t.name}</td>
         <td class="py-2.5 text-slate-300">${t.routing_policy}</td>
         <td class="py-2.5">
-          <div>₹${t.spent_inr.toFixed(2)} / ₹${t.budget_inr.toFixed(2)} (${pct}%)</div>
+          <div>₹${t.spent_inr.toFixed(4)} / ₹${t.budget_inr.toFixed(2)} (${pct}%)</div>
           <div class="w-32 h-1.5 bg-slate-800 rounded mt-1"><div class="h-1.5 bg-red-500 rounded" style="width:${pct}%"></div></div>
         </td>
         <td class="py-2.5 text-slate-300">${t.rpm_limit}</td>
