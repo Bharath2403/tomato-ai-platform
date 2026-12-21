@@ -6,6 +6,10 @@
   <title>Tomato AI Platform — Gateway & Observability</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
@@ -68,6 +72,7 @@
         <button onclick="switchTab('obs')" id="tab-obs" class="tab-btn tab-active">Observability</button>
         <button onclick="switchTab('teams')" id="tab-teams" class="tab-btn">Teams &amp; Budgets</button>
         <button onclick="switchTab('prompts')" id="tab-prompts" class="tab-btn">Prompts &amp; Evals</button>
+        <button onclick="switchTab('arch')" id="tab-arch" class="tab-btn">Architecture</button>
       </div>
       <div class="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
         <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700/70">pgvector Cache</span>
@@ -204,6 +209,50 @@
         <div class="card p-5">
           <h2 class="text-sm font-semibold text-white mb-3">Eval Runs (v1 vs v2 across Models)</h2>
           <div id="eval-list" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE TAB -->
+    <section id="view-arch" class="hidden space-y-6">
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-white mb-1">System Architecture (Hot Path vs. Async Pipeline)</h2>
+        <p class="text-xs text-slate-400 mb-4">Request flow through Auth, Rate Limit, Budget, PII Redactor, Semantic Cache, Router/Circuit Breaker, and Async Tracing.</p>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+          <pre class="mermaid">
+flowchart LR
+    Client["Product Teams / Refund Agent"] -->|"POST /v1/chat/completions"| GW["Gateway (FastAPI)"]
+    GW -->|"Auth, RPM, Budget, CB"| Redis["Redis / In-Memory"]
+    GW -->|"Semantic Cache (HNSW)"| PG["Neon Postgres + pgvector"]
+    GW -->|"Primary / Fallback"| Groq["Groq API"]
+    GW -->|"Primary / Fallback"| Gemini["Gemini API"]
+    Redis -->|"XREADGROUP"| TW["Trace Worker"]
+    TW -->|"Batch Insert"| PG
+    ER["Eval Runner"] -->|"v1 vs v2"| GW
+    MCP["MCP Server"] -->|"Read Metrics"| PG
+          </pre>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="card p-5 space-y-2 text-xs text-slate-300">
+          <h3 class="text-sm font-semibold text-white mb-2">Core Design Decisions</h3>
+          <p><b class="text-white">Hot Path End:</b> Ends when the response or SSE stream closes. Trace writes, budget sync, cache storage, and shadow traffic run off-path.</p>
+          <p><b class="text-white">Circuit Breaker:</b> <span class="mono">CLOSED → OPEN</span> (5 failures/60s) <span class="mono">→ HALF_OPEN</span> (30s cooldown, 1 probe). <span class="mono">X-Tomato-Chaos</span> fails per-request only.</p>
+          <p><b class="text-white">Cache Safety:</b> Partitioned by <span class="mono">team_id + prompt_hash</span>, 0.93 threshold, TTL, and bypassed for tools, <span class="mono">temperature &gt; 0.3</span>, JSON schema, or PII.</p>
+          <p><b class="text-white">10x Bottlenecks:</b> Postgres trace writes &amp; single-node Redis — mitigated via ClickHouse/partitioning and horizontal stateless gateway scaling.</p>
+        </div>
+        <div class="card p-5 space-y-2 text-xs text-slate-300">
+          <h3 class="text-sm font-semibold text-white mb-2">Data Model (PostgreSQL + pgvector)</h3>
+          <ul class="space-y-1.5 list-disc list-inside text-slate-400">
+            <li><span class="mono text-slate-200">teams</span> — routing policy, ₹ &amp; token budgets, RPM, blocked topics, A/B config</li>
+            <li><span class="mono text-slate-200">api_keys</span> — SHA-256 key hashes mapped to teams</li>
+            <li><span class="mono text-slate-200">prompts</span> — versioned <span class="mono">{{variable}}</span> templates + active live pointer</li>
+            <li><span class="mono text-slate-200">traces</span> — provider, model, tokens, ₹ cost, latency, cache/fallback/PII flags</li>
+            <li><span class="mono text-slate-200">cache_entries</span> — <span class="mono">vector(1536)</span> embeddings with HNSW cosine index</li>
+            <li><span class="mono text-slate-200">eval_datasets &amp; eval_runs</span> — prompt v1 vs v2 accuracy, latency &amp; cost</li>
+            <li><span class="mono text-slate-200">shadow_traffic_results</span> — candidate model quality &amp; cost comparison</li>
+          </ul>
         </div>
       </div>
     </section>

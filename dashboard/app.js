@@ -1,7 +1,7 @@
 let spendChart = null;
 
 function switchTab(tab) {
-  ['obs', 'teams', 'prompts'].forEach((t) => {
+  ['obs', 'teams', 'prompts', 'arch'].forEach((t) => {
     document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
     document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
   });

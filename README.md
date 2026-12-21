@@ -21,6 +21,13 @@ python -m scripts.seed_data
 
 Open `http://localhost:8000` (or live deployment: **https://tomato-ai-platform.vercel.app**) for the Observability & Admin UI.
 
+## Test Logins / Demo Access
+- **Dashboard & Admin UI:** Publicly accessible with no login wall (works directly in an incognito window).
+- **Generate a Demo API Key:** Either click **Teams & Budgets → Create Team** in the UI, or run:
+  ```bash
+  curl -X POST https://tomato-ai-platform.vercel.app/api/eval/team -H "Content-Type: application/json" -d "{}"
+  ```
+
 ## Live Verification (Evals + Refund Agent + 50-Stream Load Test)
 ```bash
 python -m scripts.verify_live https://tomato-ai-platform.vercel.app

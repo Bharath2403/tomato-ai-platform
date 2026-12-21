@@ -7,7 +7,7 @@ flowchart LR
     Client["Product Teams / Refund Agent"] -->|POST /v1/chat/completions| GW["Gateway (FastAPI)"]
     GW -->|Auth, RPM, Budget, CB| Redis["Redis (Limits + CB + Streams)"]
     GW -->|Semantic Cache| PG["Postgres + pgvector"]
-    GW -->|Primary / Fallback| OpenAI["OpenAI API"]
+    GW -->|Primary / Fallback| Groq["Groq API"]
     GW -->|Primary / Fallback| Gemini["Gemini API"]
     Redis -->|XREADGROUP| TW["Trace Worker"]
     TW -->|Batch Insert| PG
@@ -15,6 +15,15 @@ flowchart LR
     ER["Eval Runner"] -->|v1 vs v2| GW
     MCP["MCP Server"] -->|Read Metrics| PG
 ```
+
+## Data Model (PostgreSQL + pgvector)
+- `teams`: `id`, `name`, `routing_policy` (`cheapest`/`fastest`/`quality`), `budget_inr`, `spent_inr`, `token_budget`, `tokens_used`, `rpm_limit`, `blocked_topics` (`text[]`), `ab_test_config` (`jsonb`)
+- `api_keys`: `id`, `key_hash` (SHA-256), `key_prefix`, `team_id` (FK), `is_active`
+- `prompts`: `id`, `name`, `version`, `template`, `variables` (`jsonb`), `is_active`
+- `traces`: `id`, `request_id`, `team_id`, `provider`, `model`, `tokens_in`, `tokens_out`, `cost_inr`, `latency_ms`, `gateway_overhead_ms`, `cache_hit`, `fallback_used`, `pii_redacted`, `ab_variant`, `status`
+- `cache_entries`: `id`, `team_id`, `prompt_hash`, `embedding` (`vector(1536)` with HNSW index), `response_body`, `ttl_seconds`
+- `eval_datasets` & `eval_runs`: `items` (`jsonb`), `version_a`, `version_b`, `model_a`, `model_b`, `results` (`jsonb`)
+- `shadow_traffic_results`: `request_id`, `primary_provider`, `shadow_provider`, `quality_match`, `latency_diff_ms`, `cost_diff_inr`
 
 ## Hot Path vs. Async Path
 1. **Hot Path (ends when SSE stream closes / response returns):**
