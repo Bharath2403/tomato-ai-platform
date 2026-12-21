@@ -85,6 +85,7 @@ if DASHBOARD_DIR.exists():
 
 
 @app.get("/")
+@app.get("/api/index.py")
 async def serve_dashboard():
     index_path = DASHBOARD_DIR / "index.html"
     if index_path.exists():
