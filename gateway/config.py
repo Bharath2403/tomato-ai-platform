@@ -29,6 +29,9 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+settings.groq_api_key = settings.groq_api_key.strip()
+settings.gemini_api_key = settings.gemini_api_key.strip()
+settings.openai_api_key = settings.openai_api_key.strip()
 
 # Cost per 1K tokens in INR (approximate)
 COST_PER_1K_TOKENS_INR: dict[str, dict[str, dict[str, float]]] = {

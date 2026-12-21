@@ -19,7 +19,7 @@ class OpenAICompatibleProvider(BaseProvider):
     ):
         self.name = name
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
+        self.api_key = api_key.strip()
         self.default_models = default_models
         self.timeout = httpx.Timeout(timeout_seconds, connect=10.0)
 
