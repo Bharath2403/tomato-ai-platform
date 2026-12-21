@@ -74,9 +74,10 @@ python -m mcp_server.main --sse    # HTTP/SSE transport
 ```
 
 ## AI Usage Log
-- **Where AI helped:** Initial scaffolding of FastAPI boilerplate, `pgvector` SQL schema, Tailwind/Chart.js dashboard layout, and unit test cases.
+- **Where AI helped:** Initial scaffolding of FastAPI boilerplate, `pgvector` SQL schema, Tailwind/Chart.js/Mermaid dashboard UI, and unit test cases.
 - **Where AI output was verified & corrected:**
-  - Fixed a Redis rate-limiter race condition by moving the check-and-increment into an atomic Lua script so rejected `429` requests do not consume RPM slots.
+  - Fixed a Redis rate-limiter race condition by moving check-and-increment into an atomic Lua script so rejected `429` requests do not consume RPM slots.
   - Fixed background DB session handling in `record_usage` and `store_semantic_cache` so async post-response tasks open fresh `AsyncSessionLocal()` sessions instead of reusing closed request sessions.
   - Added `X-Tomato-Chaos` isolation so simulated provider failures trigger per-request fallback without poisoning the global circuit breaker.
-  - Verified active Gemini OpenAI-compatible model IDs (`gemini-2.5-flash`, `gemini-2.5-pro`) and added `HNSW` indexing on `cache_entries(embedding)`.
+  - Audited live `/models` endpoints for both free-tier providers and updated to active IDs (`openai/gpt-oss-20b`, `openai/gpt-oss-120b` on Groq; `gemini-flash-latest`, `gemini-3.8-flash`, and `gemini-embedding-001` on Gemini), plus `8.0s` provider timeout for fast failover.
+  - Adapted trace persistence, Neon `asyncpg` SSL normalization, `InMemoryRedis` fallback, and `httpx.ASGITransport` eval execution so the full platform runs cleanly on Vercel serverless + Neon `pgvector` (`HNSW` indexed).
