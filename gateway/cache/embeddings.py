@@ -32,8 +32,8 @@ async def get_embedding(text: str) -> list[float]:
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key={settings.gemini_api_key}",
-                    json={"model": "models/text-embedding-004", "content": {"parts": [{"text": text}]}},
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key={settings.gemini_api_key}",
+                    json={"model": "models/gemini-embedding-001", "content": {"parts": [{"text": text}]}},
                 )
                 if resp.status_code == 200:
                     emb = resp.json()["embedding"]["values"]

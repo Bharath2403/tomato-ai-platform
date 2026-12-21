@@ -7,5 +7,5 @@ def create_gemini_provider() -> OpenAICompatibleProvider:
         name="gemini",
         base_url="https://generativelanguage.googleapis.com/v1beta/openai",
         api_key=settings.gemini_api_key,
-        default_models=["gemini-3.8-flash"],
+        default_models=["gemini-flash-latest", "gemini-3.8-flash"],
     )

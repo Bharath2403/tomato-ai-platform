@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     enable_shadow_traffic: bool = False
     shadow_provider: str = "gemini"
-    shadow_model: str = "gemini-3.8-flash"
+    shadow_model: str = "gemini-flash-latest"
 
 
 settings = Settings()
@@ -36,11 +36,14 @@ settings.openai_api_key = settings.openai_api_key.strip()
 # Cost per 1K tokens in INR (approximate)
 COST_PER_1K_TOKENS_INR: dict[str, dict[str, dict[str, float]]] = {
     "groq": {
-        "llama-3.1-8b-instant": {"input": 0.004, "output": 0.007},
-        "llama-3.3-70b-versatile": {"input": 0.049, "output": 0.066},
+        "openai/gpt-oss-20b": {"input": 0.004, "output": 0.007},
+        "openai/gpt-oss-120b": {"input": 0.015, "output": 0.045},
+        "qwen/qwen3.8-27b": {"input": 0.010, "output": 0.030},
     },
     "gemini": {
+        "gemini-flash-latest": {"input": 0.006, "output": 0.025},
         "gemini-3.8-flash": {"input": 0.006, "output": 0.025},
+        "gemini-3.6-flash": {"input": 0.005, "output": 0.020},
     },
 }
 

@@ -29,8 +29,8 @@ class TriggerEvalPayload(BaseModel):
     dataset_name: str
     version_a: int = 1
     version_b: int = 2
-    model_a: str = "llama-3.3-70b-versatile"
-    model_b: str = "gemini-3.8-flash"
+    model_a: str = "openai/gpt-oss-20b"
+    model_b: str = "gemini-flash-latest"
     api_key: str
 
 

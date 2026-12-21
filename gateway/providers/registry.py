@@ -8,9 +8,12 @@ PROVIDERS: dict[str, BaseProvider] = {
 }
 
 MODEL_TO_PROVIDER: dict[str, str] = {
-    "llama-3.1-8b-instant": "groq",
-    "llama-3.3-70b-versatile": "groq",
+    "openai/gpt-oss-20b": "groq",
+    "openai/gpt-oss-120b": "groq",
+    "qwen/qwen3.8-27b": "groq",
+    "gemini-flash-latest": "gemini",
     "gemini-3.8-flash": "gemini",
+    "gemini-3.6-flash": "gemini",
 }
 
 
