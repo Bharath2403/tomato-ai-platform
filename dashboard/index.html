@@ -6,63 +6,140 @@
   <title>Tomato AI Platform — Gateway & Observability</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
-    body { background: #0b0f19; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
-    .card { background: #131a2a; border: 1px solid #1e293b; border-radius: 12px; }
-    .tab-active { border-bottom: 2px solid #ef4444; color: #f8fafc; }
+    body {
+      background: radial-gradient(circle at top left, #181124 0%, #090d16 45%, #070a11 100%);
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card {
+      background: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease;
+    }
+    .card:hover { border-color: rgba(239, 68, 68, 0.28); }
+    .tab-btn {
+      position: relative;
+      padding: 12px 4px;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: color 0.15s ease;
+    }
+    .tab-btn:hover { color: #f8fafc; }
+    .tab-active { color: #ffffff !important; }
+    .tab-active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -1px;
+      height: 2px;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      border-radius: 2px;
+    }
   </style>
 </head>
-<body class="min-h-screen">
-  <header class="border-b border-slate-800 bg-[#0f1624] px-6 py-4 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 font-bold">T</div>
-      <div>
-        <h1 class="text-lg font-semibold text-white">Tomato AI Platform</h1>
-        <p class="text-xs text-slate-400">Internal LLM Gateway · Routing · Guardrails · Evals</p>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-20 border-b border-slate-800/80 bg-[#0b101d]/90 backdrop-blur-md px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 shadow-lg shadow-red-500/25 flex items-center justify-center text-white font-bold text-lg">T</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">Tomato AI Platform</h1>
+            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-red-500/15 text-red-300 border border-red-500/30">v1.0 Gateway</span>
+          </div>
+          <p class="text-xs text-slate-400">OpenAI-Compatible LLM Gateway · Routing · Guardrails · Semantic Cache · Evals</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="provider-health" class="flex items-center gap-2 text-xs"></div>
       </div>
     </div>
-    <div id="provider-health" class="flex items-center gap-2 text-xs"></div>
   </header>
 
-  <nav class="border-b border-slate-800 px-6 flex gap-6 text-sm text-slate-400">
-    <button onclick="switchTab('obs')" id="tab-obs" class="py-3 font-medium tab-active">Observability</button>
-    <button onclick="switchTab('teams')" id="tab-teams" class="py-3 font-medium hover:text-white">Teams &amp; Budgets</button>
-    <button onclick="switchTab('prompts')" id="tab-prompts" class="py-3 font-medium hover:text-white">Prompts &amp; Evals</button>
+  <nav class="border-b border-slate-800/80 bg-[#0b101d]/60 px-6">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex gap-8 text-sm">
+        <button onclick="switchTab('obs')" id="tab-obs" class="tab-btn tab-active">Observability</button>
+        <button onclick="switchTab('teams')" id="tab-teams" class="tab-btn">Teams &amp; Budgets</button>
+        <button onclick="switchTab('prompts')" id="tab-prompts" class="tab-btn">Prompts &amp; Evals</button>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
+        <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700/70">pgvector Cache</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700/70">Hindi + IN PII</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700/70">A/B &amp; Shadow</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700/70">MCP Ready</span>
+      </div>
+    </div>
   </nav>
 
-  <main class="max-w-7xl mx-auto p-6 space-y-6">
+  <main class="max-w-7xl w-full mx-auto p-6 space-y-6 flex-1">
     <!-- OBSERVABILITY TAB -->
     <section id="view-obs" class="space-y-6">
       <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div class="card p-4"><div class="text-xs text-slate-400">Total Requests (24h)</div><div id="kpi-requests" class="text-2xl font-bold mt-1">0</div></div>
-        <div class="card p-4"><div class="text-xs text-slate-400">p50 / p95 Latency</div><div id="kpi-latency" class="text-2xl font-bold mt-1">0 / 0 ms</div></div>
-        <div class="card p-4"><div class="text-xs text-slate-400">Error Rate</div><div id="kpi-error" class="text-2xl font-bold mt-1 text-emerald-400">0%</div></div>
-        <div class="card p-4"><div class="text-xs text-slate-400">Semantic Cache Hit</div><div id="kpi-cache" class="text-2xl font-bold mt-1 text-sky-400">0%</div></div>
-        <div class="card p-4"><div class="text-xs text-slate-400">Total Spend (24h)</div><div id="kpi-spend" class="text-2xl font-bold mt-1 text-amber-400">₹0.00</div></div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-400">Total Requests (24h)</div>
+          <div id="kpi-requests" class="text-2xl font-bold text-white mt-1.5">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">All gateway routes</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-400">p50 / p95 Latency</div>
+          <div id="kpi-latency" class="text-2xl font-bold text-white mt-1.5">0 / 0 ms</div>
+          <div class="text-[11px] text-slate-500 mt-1">End-to-end response</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-400">Error Rate</div>
+          <div id="kpi-error" class="text-2xl font-bold mt-1.5 text-emerald-400">0%</div>
+          <div class="text-[11px] text-slate-500 mt-1">Post-fallback failures</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-400">Semantic Cache Hit</div>
+          <div id="kpi-cache" class="text-2xl font-bold mt-1.5 text-sky-400">0%</div>
+          <div class="text-[11px] text-slate-500 mt-1">pgvector HNSW</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-400">Total Spend (24h)</div>
+          <div id="kpi-spend" class="text-2xl font-bold mt-1.5 text-amber-400">₹0.0000</div>
+          <div class="text-[11px] text-slate-500 mt-1">Tracked in INR</div>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card p-4 lg:col-span-1">
-          <h2 class="text-sm font-semibold mb-3 text-slate-200">Spend by Team (₹)</h2>
+        <div class="card p-5 lg:col-span-1 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Spend by Team (₹)</h2>
+            <p class="text-xs text-slate-400 mb-4">Real-time cost attribution across teams</p>
+          </div>
           <canvas id="spendChart" height="220"></canvas>
         </div>
-        <div class="card p-4 lg:col-span-2 overflow-x-auto">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-semibold text-slate-200">Live Request Traces</h2>
-            <span class="text-xs text-emerald-400 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>SSE Connected</span>
+
+        <div class="card p-5 lg:col-span-2 overflow-x-auto">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Live Request Traces</h2>
+              <p class="text-xs text-slate-400">Streaming telemetry from gateway &amp; reference agent</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Live SSE
+            </span>
           </div>
           <table class="w-full text-xs text-left">
-            <thead class="text-slate-400 border-b border-slate-800">
+            <thead class="text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
               <tr>
-                <th class="py-2 pr-3">Provider / Model</th>
-                <th class="py-2 pr-3">Tokens</th>
-                <th class="py-2 pr-3">Cost</th>
-                <th class="py-2 pr-3">Latency</th>
-                <th class="py-2 pr-3">Flags</th>
-                <th class="py-2">Status</th>
+                <th class="py-2.5 pr-3">Provider / Model</th>
+                <th class="py-2.5 pr-3">Tokens</th>
+                <th class="py-2.5 pr-3">Cost</th>
+                <th class="py-2.5 pr-3">Latency</th>
+                <th class="py-2.5 pr-3">Guardrails &amp; Routing</th>
+                <th class="py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody id="trace-rows" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="trace-rows" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
       </div>
@@ -71,34 +148,35 @@
     <!-- TEAMS TAB -->
     <section id="view-teams" class="hidden space-y-6">
       <div class="card p-5">
-        <h2 class="text-sm font-semibold mb-4">Create Product Team &amp; API Key</h2>
+        <h2 class="text-sm font-semibold text-white mb-1">Create Product Team &amp; API Key</h2>
+        <p class="text-xs text-slate-400 mb-4">Provision isolated keys, routing policies, ₹ budgets, and RPM limits.</p>
         <form id="create-team-form" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-          <input id="team-name" placeholder="Team name (e.g. checkout)" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <select id="team-policy" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+          <input id="team-name" placeholder="Team name (e.g. checkout)" required class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />
+          <select id="team-policy" class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white">
             <option value="cheapest">Policy: cheapest</option>
             <option value="fastest">Policy: fastest</option>
             <option value="quality">Policy: best quality</option>
           </select>
-          <input id="team-budget" type="number" value="500" placeholder="Budget (INR)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="team-rpm" type="number" value="60" placeholder="RPM Limit" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-medium rounded-lg px-4 py-2 text-sm">Create Team</button>
+          <input id="team-budget" type="number" value="500" placeholder="Budget (INR)" class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />
+          <input id="team-rpm" type="number" value="60" placeholder="RPM Limit" class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />
+          <button type="submit" class="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-md shadow-red-600/20 transition">Create Team</button>
         </form>
-        <div id="new-key-banner" class="hidden mt-3 p-3 rounded-lg bg-emerald-950/60 border border-emerald-700 text-xs text-emerald-300"></div>
+        <div id="new-key-banner" class="hidden mt-3 p-3 rounded-lg bg-emerald-950/60 border border-emerald-700/70 text-xs text-emerald-300 flex items-center justify-between gap-2"></div>
       </div>
 
       <div class="card p-5 overflow-x-auto">
-        <h2 class="text-sm font-semibold mb-3">Teams &amp; Budget Utilization</h2>
+        <h2 class="text-sm font-semibold text-white mb-3">Teams &amp; Budget Utilization</h2>
         <table class="w-full text-xs text-left">
-          <thead class="text-slate-400 border-b border-slate-800">
+          <thead class="text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
             <tr>
-              <th class="py-2">Team</th>
-              <th class="py-2">Policy</th>
-              <th class="py-2">Spend / Budget (₹)</th>
-              <th class="py-2">RPM</th>
-              <th class="py-2">Blocked Topics</th>
+              <th class="py-2.5">Team</th>
+              <th class="py-2.5">Policy</th>
+              <th class="py-2.5">Spend / Budget (₹)</th>
+              <th class="py-2.5">RPM</th>
+              <th class="py-2.5">Blocked Topics</th>
             </tr>
           </thead>
-          <tbody id="team-rows" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="team-rows" class="divide-y divide-slate-800/60"></tbody>
         </table>
       </div>
     </section>
@@ -106,24 +184,25 @@
     <!-- PROMPTS & EVALS TAB -->
     <section id="view-prompts" class="hidden space-y-6">
       <div class="card p-5">
-        <h2 class="text-sm font-semibold mb-4">Register New Prompt Version</h2>
+        <h2 class="text-sm font-semibold text-white mb-1">Register New Prompt Version</h2>
+        <p class="text-xs text-slate-400 mb-4">Versioned templates with <span class="mono text-slate-300">{{variables}}</span> and zero-deploy promotion.</p>
         <form id="create-prompt-form" class="space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input id="prompt-name" placeholder="Prompt name (e.g. refund_handler)" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            <input id="prompt-vars" placeholder="Variables comma-separated (e.g. order_id,customer)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-medium rounded-lg px-4 py-2 text-sm">Save Version</button>
+            <input id="prompt-name" placeholder="Prompt name (e.g. refund_handler)" required class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />
+            <input id="prompt-vars" placeholder="Variables comma-separated (e.g. input)" class="bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white" />
+            <button type="submit" class="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-md shadow-red-600/20 transition">Save Version</button>
           </div>
-          <textarea id="prompt-template" rows="3" placeholder="Prompt template with {{variables}}..." required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"></textarea>
+          <textarea id="prompt-template" rows="3" placeholder="Prompt template with {{variables}}..." required class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-red-500 focus:outline-none rounded-lg px-3 py-2 text-sm text-white mono"></textarea>
         </form>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card p-5">
-          <h2 class="text-sm font-semibold mb-3">Prompt Registry (Zero-Deploy Promotion)</h2>
+          <h2 class="text-sm font-semibold text-white mb-3">Prompt Registry (Zero-Deploy Promotion)</h2>
           <div id="prompt-list" class="space-y-3 text-xs"></div>
         </div>
         <div class="card p-5">
-          <h2 class="text-sm font-semibold mb-3">Eval Runs (v1 vs v2 across Models)</h2>
+          <h2 class="text-sm font-semibold text-white mb-3">Eval Runs (v1 vs v2 across Models)</h2>
           <div id="eval-list" class="space-y-3 text-xs"></div>
         </div>
       </div>

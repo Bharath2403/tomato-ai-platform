@@ -11,21 +11,28 @@ function switchTab(tab) {
 
 function renderTraceRow(t) {
   const flags = [
-    t.cache_hit ? '<span class="px-1.5 py-0.5 rounded bg-sky-900/60 text-sky-300">CACHE</span>' : '',
-    t.fallback_used ? '<span class="px-1.5 py-0.5 rounded bg-amber-900/60 text-amber-300">FALLBACK</span>' : '',
-    t.pii_redacted ? '<span class="px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300">PII</span>' : '',
-    t.ab_variant ? `<span class="px-1.5 py-0.5 rounded bg-indigo-900/60 text-indigo-300">A/B:${t.ab_variant}</span>` : '',
+    t.cache_hit ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 font-medium">CACHE</span>' : '',
+    t.fallback_used ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-medium">FALLBACK</span>' : '',
+    t.pii_redacted ? '<span class="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 font-medium">PII</span>' : '',
+    t.ab_variant ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-medium">A/B:${t.ab_variant}</span>` : '',
   ].filter(Boolean).join(' ');
 
-  const statusColor = t.status === 'success' ? 'text-emerald-400' : 'text-red-400';
+  const statusBadge = t.status === 'success'
+    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-medium">success</span>'
+    : '<span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 font-medium">error</span>';
+
   return `
-    <tr>
-      <td class="py-2 pr-3 font-medium text-slate-200">${t.provider || '-'} / <span class="text-slate-400">${t.model || '-'}</span></td>
-      <td class="py-2 pr-3 text-slate-300">${t.tokens_in || 0} → ${t.tokens_out || 0}</td>
-      <td class="py-2 pr-3 text-amber-300">₹${Number(t.cost_inr || 0).toFixed(4)}</td>
-      <td class="py-2 pr-3 text-slate-300">${t.latency_ms || 0} ms</td>
-      <td class="py-2 pr-3 space-x-1">${flags || '<span class="text-slate-600">-</span>'}</td>
-      <td class="py-2 font-medium ${statusColor}">${t.status}</td>
+    <tr class="hover:bg-slate-800/35 transition-colors">
+      <td class="py-2.5 pr-3">
+        <span class="font-semibold text-slate-100">${t.provider || '-'}</span>
+        <span class="text-slate-500 mx-1">/</span>
+        <span class="mono text-[11px] text-slate-400">${t.model || '-'}</span>
+      </td>
+      <td class="py-2.5 pr-3 mono text-slate-300">${t.tokens_in || 0} → ${t.tokens_out || 0}</td>
+      <td class="py-2.5 pr-3 mono text-amber-300">₹${Number(t.cost_inr || 0).toFixed(4)}</td>
+      <td class="py-2.5 pr-3 mono text-slate-300">${t.latency_ms || 0} ms</td>
+      <td class="py-2.5 pr-3 space-x-1">${flags || '<span class="text-slate-600">-</span>'}</td>
+      <td class="py-2.5">${statusBadge}</td>
     </tr>`;
 }
 
@@ -43,10 +50,11 @@ async function loadMetrics() {
 
   const healthEl = document.getElementById('provider-health');
   healthEl.innerHTML = Object.entries(data.provider_health || {}).map(([prov, state]) => {
-    const cls = state === 'closed' ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-      : state === 'half_open' ? 'bg-amber-950 text-amber-300 border-amber-700'
-      : 'bg-red-950 text-red-300 border-red-700';
-    return `<span class="px-2.5 py-1 rounded-full border ${cls}">${prov}: ${state}</span>`;
+    const cls = state === 'closed' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+      : state === 'half_open' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+      : 'bg-red-500/10 text-red-300 border-red-500/30';
+    const dot = state === 'closed' ? 'bg-emerald-400' : state === 'half_open' ? 'bg-amber-400' : 'bg-red-400';
+    return `<span class="px-2.5 py-1 rounded-full border ${cls} flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${prov}: ${state}</span>`;
   }).join('');
 
   document.getElementById('trace-rows').innerHTML = (data.recent_traces || []).map(renderTraceRow).join('');
@@ -59,13 +67,19 @@ async function loadMetrics() {
     type: 'bar',
     data: {
       labels,
-      datasets: [{ label: 'Spend (₹)', data: values, backgroundColor: '#ef4444', borderRadius: 6 }],
+      datasets: [{
+        label: 'Spend (₹)',
+        data: values,
+        backgroundColor: 'rgba(239, 68, 68, 0.85)',
+        hoverBackgroundColor: '#f97316',
+        borderRadius: 6,
+      }],
     },
     options: {
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
-        y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
       },
     },
   });
@@ -76,17 +90,17 @@ async function loadTeams() {
   if (!res.ok) return;
   const data = await res.json();
   document.getElementById('team-rows').innerHTML = (data.teams || []).map((t) => {
-    const pct = t.budget_inr > 0 ? Math.min(100, (t.spent_inr / t.budget_inr) * 100).toFixed(1) : 0;
+    const pct = t.budget_inr > 0 ? Math.min(100, (t.spent_inr / t.budget_inr) * 100).toFixed(2) : 0;
     return `
-      <tr>
-        <td class="py-2.5 font-medium text-white">${t.name}</td>
-        <td class="py-2.5 text-slate-300">${t.routing_policy}</td>
-        <td class="py-2.5">
-          <div>₹${t.spent_inr.toFixed(4)} / ₹${t.budget_inr.toFixed(2)} (${pct}%)</div>
-          <div class="w-32 h-1.5 bg-slate-800 rounded mt-1"><div class="h-1.5 bg-red-500 rounded" style="width:${pct}%"></div></div>
+      <tr class="hover:bg-slate-800/35 transition-colors">
+        <td class="py-3 font-semibold text-white">${t.name}</td>
+        <td class="py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${t.routing_policy}</span></td>
+        <td class="py-3">
+          <div class="mono text-[11px]">₹${t.spent_inr.toFixed(4)} / ₹${t.budget_inr.toFixed(2)} <span class="text-slate-400">(${pct}%)</span></div>
+          <div class="w-36 h-1.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden"><div class="h-1.5 bg-gradient-to-r from-red-500 to-orange-400 rounded-full" style="width:${pct}%"></div></div>
         </td>
-        <td class="py-2.5 text-slate-300">${t.rpm_limit}</td>
-        <td class="py-2.5 text-slate-400">${(t.blocked_topics || []).join(', ') || '-'}</td>
+        <td class="py-3 mono text-slate-300">${t.rpm_limit}</td>
+        <td class="py-3 text-slate-400">${(t.blocked_topics || []).join(', ') || '-'}</td>
       </tr>`;
   }).join('');
 }
@@ -99,32 +113,50 @@ async function loadPromptsAndEvals() {
   if (pRes.ok) {
     const pData = await pRes.json();
     document.getElementById('prompt-list').innerHTML = (pData.prompts || []).map((p) => `
-      <div class="p-3 rounded-lg bg-slate-900/80 border border-slate-800 flex items-start justify-between gap-3">
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-start justify-between gap-3">
         <div>
-          <div class="font-semibold text-white">${p.name} <span class="text-slate-400">v${p.version}</span>
-            ${p.is_active ? '<span class="ml-2 px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300">LIVE</span>' : ''}
+          <div class="font-semibold text-white flex items-center gap-2">
+            <span>${p.name}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">v${p.version}</span>
+            ${p.is_active ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px]">LIVE</span>' : ''}
           </div>
-          <div class="text-slate-400 mt-1">${p.template}</div>
+          <div class="text-slate-400 mt-1.5 leading-relaxed">${p.template}</div>
         </div>
-        ${!p.is_active ? `<button onclick="promotePrompt('${p.name}', ${p.version})" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-red-600 text-white shrink-0">Promote</button>` : ''}
+        ${!p.is_active ? `<button onclick="promotePrompt('${p.name}', ${p.version})" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-white font-medium shrink-0 transition">Promote</button>` : ''}
       </div>`).join('');
   }
   if (eRes.ok) {
     const eData = await eRes.json();
-    document.getElementById('eval-list').innerHTML = (eData.eval_runs || []).map((r) => `
-      <div class="p-3 rounded-lg bg-slate-900/80 border border-slate-800">
-        <div class="flex justify-between font-semibold text-white">
-          <span>${r.prompt_name} (v${r.version_a} vs v${r.version_b})</span>
-          <span class="text-xs text-sky-400">${r.status}</span>
-        </div>
-        <pre class="mt-2 text-[11px] text-slate-300 overflow-x-auto">${JSON.stringify(r.results, null, 2)}</pre>
-      </div>`).join('');
+    document.getElementById('eval-list').innerHTML = (eData.eval_runs || []).map((r) => {
+      const rows = Object.entries(r.results || {}).map(([combo, m]) => `
+        <tr class="border-t border-slate-800/70">
+          <td class="py-1.5 font-medium text-slate-200">v${m.version} · <span class="mono text-[11px] text-slate-400">${m.model}</span></td>
+          <td class="py-1.5 mono text-emerald-400">${(Number(m.accuracy || 0) * 100).toFixed(0)}%</td>
+          <td class="py-1.5 mono text-slate-300">${m.avg_latency_ms || 0} ms</td>
+          <td class="py-1.5 mono text-amber-300">₹${Number(m.avg_cost_inr || 0).toFixed(4)}</td>
+        </tr>`).join('');
+      return `
+        <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div class="flex justify-between items-center font-semibold text-white mb-2">
+            <span>${r.prompt_name} <span class="text-slate-400 font-normal">(v${r.version_a} vs v${r.version_b})</span></span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] text-sky-300">${r.status}</span>
+          </div>
+          <table class="w-full text-[11px] text-left">
+            <thead class="text-slate-500"><tr><th>Variant</th><th>Accuracy</th><th>Avg Latency</th><th>Avg Cost</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="4" class="py-2 text-slate-500">No results</td></tr>'}</tbody>
+          </table>
+        </div>`;
+    }).join('');
   }
 }
 
 async function promotePrompt(name, version) {
   await fetch(`/api/control/prompts/${name}/promote/${version}`, { method: 'POST' });
   loadPromptsAndEvals();
+}
+
+function copyKey(key) {
+  navigator.clipboard.writeText(key);
 }
 
 document.getElementById('create-team-form').addEventListener('submit', async (e) => {
@@ -142,7 +174,10 @@ document.getElementById('create-team-form').addEventListener('submit', async (e)
   const data = await res.json();
   const banner = document.getElementById('new-key-banner');
   banner.classList.remove('hidden');
-  banner.textContent = data.api_key ? `Created team '${data.name}'! API Key: ${data.api_key}` : JSON.stringify(data);
+  banner.innerHTML = data.api_key
+    ? `<span>Created team <b>${data.name}</b> · Key: <code class="mono text-white">${data.api_key}</code></span>
+       <button type="button" onclick="copyKey('${data.api_key}')" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white">Copy</button>`
+    : JSON.stringify(data);
   loadTeams();
 });
 

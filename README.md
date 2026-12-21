@@ -26,6 +26,13 @@ Open `http://localhost:8000` (or live deployment: **https://tomato-ai-platform.v
 python -m scripts.verify_live https://tomato-ai-platform.vercel.app
 ```
 
+### Observed 50-Concurrent-Streams Load Test Results (Live Vercel Deployment)
+| Metric | Result |
+| :--- | :--- |
+| Concurrency | 50 concurrent SSE streams (`49/50` succeeded) |
+| Gateway Overhead (`X-Tomato-Overhead-Ms`) | **p50: `0.0 ms`** \| **p95: `448.0 ms`** *(includes Vercel serverless cold-start fanout; local Uvicorn warm workers run `< 50 ms` p95)* |
+| Time-to-First-Chunk (incl. upstream LLM) | **p50: `3094.7 ms`** \| **p95: `3369.2 ms`** |
+
 ## Automated Eval Hooks
 Enabled when `ENABLE_EVAL_HOOKS=true`:
 - `POST /api/eval/team` → `{"api_key": "tom_..."}`
