@@ -1,0 +1,48 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+asyncpg://tomato:tomato_secret@localhost:5432/tomato_ai"
+    redis_url: str = "redis://localhost:6379/0"
+
+    groq_api_key: str = ""
+    gemini_api_key: str = ""
+    openai_api_key: str = ""  # Optional; embeddings fall back to local deterministic vectors if unset
+
+    gateway_host: str = "0.0.0.0"
+    gateway_port: int = 8000
+    gateway_public_url: str = "http://localhost:8000"
+    enable_eval_hooks: bool = True
+
+    semantic_cache_threshold: float = 0.93
+    semantic_cache_ttl_seconds: int = 3600
+
+    circuit_breaker_threshold: int = 5
+    circuit_breaker_window_seconds: int = 60
+    circuit_breaker_cooldown_seconds: int = 30
+
+    enable_shadow_traffic: bool = False
+    shadow_provider: str = "gemini"
+    shadow_model: str = "gemini-2.5-flash"
+
+
+settings = Settings()
+
+# Cost per 1K tokens in INR (approximate)
+COST_PER_1K_TOKENS_INR: dict[str, dict[str, dict[str, float]]] = {
+    "groq": {
+        "llama-3.1-8b-instant": {"input": 0.004, "output": 0.007},
+        "llama-3.3-70b-versatile": {"input": 0.049, "output": 0.066},
+    },
+    "gemini": {
+        "gemini-2.5-flash": {"input": 0.006, "output": 0.025},
+        "gemini-2.5-pro": {"input": 0.104, "output": 0.42},
+    },
+}
+
+
+def compute_cost_inr(provider: str, model: str, tokens_in: int, tokens_out: int) -> float:
+    rates = COST_PER_1K_TOKENS_INR.get(provider, {}).get(model, {"input": 0.02, "output": 0.06})
+    return round((tokens_in / 1000.0) * rates["input"] + (tokens_out / 1000.0) * rates["output"], 6)
