@@ -1,12 +1,13 @@
 import asyncio
 import json
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import redis.asyncio as aioredis
@@ -39,6 +40,21 @@ from gateway.routing.fallback import (
 )
 from gateway.routing.router import resolve_route_candidates
 from gateway.tracing.emitter import emit_trace
+from trace_worker.store import insert_traces_batch
+
+IS_VERCEL = os.getenv("VERCEL") == "1"
+
+
+async def _persist_trace(redis_client: aioredis.Redis, trace_data: dict[str, Any]) -> None:
+    try:
+        await emit_trace(redis_client, trace_data)
+    except Exception:
+        pass
+    if IS_VERCEL:
+        try:
+            await insert_traces_batch([trace_data])
+        except Exception:
+            pass
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -175,6 +191,7 @@ def _cache_hit_sse_stream(cached_resp: dict[str, Any]):
 async def chat_completions(
     req: ChatCompletionRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     authorization: str | None = Header(default=None),
     x_tomato_chaos: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
@@ -213,26 +230,25 @@ async def chat_completions(
         )
         if cached:
             latency_ms = int((time.perf_counter() - req_start) * 1000)
-            asyncio.create_task(
-                emit_trace(
-                    redis_client,
-                    {
-                        "request_id": request_id,
-                        "team_id": team_id,
-                        "routing_policy": team["routing_policy"],
-                        "provider": "semantic_cache",
-                        "model": cached.get("model", req.model),
-                        "tokens_in": 0,
-                        "tokens_out": 0,
-                        "cost_inr": 0.0,
-                        "latency_ms": latency_ms,
-                        "gateway_overhead_ms": latency_ms,
-                        "cache_hit": True,
-                        "fallback_used": False,
-                        "pii_redacted": pii_redacted,
-                        "status": "success",
-                    },
-                )
+            background_tasks.add_task(
+                _persist_trace,
+                redis_client,
+                {
+                    "request_id": request_id,
+                    "team_id": team_id,
+                    "routing_policy": team["routing_policy"],
+                    "provider": "semantic_cache",
+                    "model": cached.get("model", req.model),
+                    "tokens_in": 0,
+                    "tokens_out": 0,
+                    "cost_inr": 0.0,
+                    "latency_ms": latency_ms,
+                    "gateway_overhead_ms": latency_ms,
+                    "cache_hit": True,
+                    "fallback_used": False,
+                    "pii_redacted": pii_redacted,
+                    "status": "success",
+                },
             )
             if req.stream:
                 return StreamingResponse(
@@ -370,33 +386,32 @@ async def chat_completions(
     cost_inr = compute_cost_inr(used_provider, used_model, tokens_in, tokens_out)
     total_ms = int((time.perf_counter() - req_start) * 1000)
 
-    # [10] Async post-processing
-    asyncio.create_task(record_usage(team_id, tokens_in, tokens_out, cost_inr, redis_client))
+    # [10] Async post-processing (BackgroundTasks works on both Uvicorn & Vercel ASGI)
+    background_tasks.add_task(record_usage, team_id, tokens_in, tokens_out, cost_inr, redis_client)
     if cache_eligible:
-        asyncio.create_task(
-            store_semantic_cache(team_id, sanitized_messages, req.model, resp_data)
+        background_tasks.add_task(
+            store_semantic_cache, team_id, sanitized_messages, req.model, resp_data
         )
-    asyncio.create_task(
-        emit_trace(
-            redis_client,
-            {
-                "request_id": request_id,
-                "team_id": team_id,
-                "routing_policy": team["routing_policy"],
-                "provider": used_provider,
-                "model": used_model,
-                "tokens_in": tokens_in,
-                "tokens_out": tokens_out,
-                "cost_inr": cost_inr,
-                "latency_ms": total_ms,
-                "gateway_overhead_ms": pre_provider_ms,
-                "cache_hit": False,
-                "fallback_used": fallback_used,
-                "pii_redacted": pii_redacted,
-                "ab_variant": ab_variant,
-                "status": "success",
-            },
-        )
+    background_tasks.add_task(
+        _persist_trace,
+        redis_client,
+        {
+            "request_id": request_id,
+            "team_id": team_id,
+            "routing_policy": team["routing_policy"],
+            "provider": used_provider,
+            "model": used_model,
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "cost_inr": cost_inr,
+            "latency_ms": total_ms,
+            "gateway_overhead_ms": pre_provider_ms,
+            "cache_hit": False,
+            "fallback_used": fallback_used,
+            "pii_redacted": pii_redacted,
+            "ab_variant": ab_variant,
+            "status": "success",
+        },
     )
     if settings.enable_shadow_traffic:
         content_txt = resp_data["choices"][0]["message"].get("content") or ""
