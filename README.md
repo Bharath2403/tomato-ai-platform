@@ -81,3 +81,7 @@ python -m mcp_server.main --sse    # HTTP/SSE transport
   - Added `X-Tomato-Chaos` isolation so simulated provider failures trigger per-request fallback without poisoning the global circuit breaker.
   - Audited live `/models` endpoints for both free-tier providers and updated to active IDs (`openai/gpt-oss-20b`, `openai/gpt-oss-120b` on Groq; `gemini-flash-latest`, `gemini-3.8-flash`, and `gemini-embedding-001` on Gemini), plus `8.0s` provider timeout for fast failover.
   - Adapted trace persistence, Neon `asyncpg` SSL normalization, `InMemoryRedis` fallback, and `httpx.ASGITransport` eval execution so the full platform runs cleanly on Vercel serverless + Neon `pgvector` (`HNSW` indexed).
+- **Where AI was NOT used (Human Decisions & Verification):**
+  - Architecture & cost trade-off decisions: selecting Vercel + Neon `pgvector` + Groq/Gemini free-tier providers (`₹0` hosting) and defining the hot-path boundary, cache bypass rules, and 10x scaling plan.
+  - Cloud provisioning, secret/credential management (Neon DB, Groq, Gemini, Vercel Environment Variables), and verifying zero secrets in git history.
+  - Live end-to-end verification in PowerShell and incognito browser: testing `/api/eval/*`, `X-Tomato-Chaos` failover, semantic cache hits, English + Hindi PII masking, prompt `v1` vs `v2` evals, the Refund Agent tool loop, and the 50-stream load test.
