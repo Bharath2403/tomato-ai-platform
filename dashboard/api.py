@@ -29,7 +29,7 @@ async def get_metrics(
                     COALESCE(PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY latency_ms), 0)::int AS p50_latency_ms,
                     COALESCE(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms), 0)::int AS p95_latency_ms
                 FROM traces
-                WHERE created_at > NOW() - INTERVAL '24 hours'
+                WHERE created_at > NOW() - INTERVAL '30 days'
             """)
         )
     ).mappings().first()
@@ -41,7 +41,7 @@ async def get_metrics(
                        t.spent_inr::float AS spent_inr, t.budget_inr::float AS budget_inr,
                        COUNT(tr.id)::int AS requests
                 FROM teams t
-                LEFT JOIN traces tr ON tr.team_id = t.id AND tr.created_at > NOW() - INTERVAL '24 hours'
+                LEFT JOIN traces tr ON tr.team_id = t.id AND tr.created_at > NOW() - INTERVAL '30 days'
                 GROUP BY t.id, t.name, t.routing_policy, t.spent_inr, t.budget_inr
                 ORDER BY t.spent_inr DESC
             """)
