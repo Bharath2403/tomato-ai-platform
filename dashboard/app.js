@@ -1,4 +1,5 @@
 let spendChart = null;
+let archRendered = false;
 
 function switchTab(tab) {
   ['obs', 'teams', 'prompts', 'arch'].forEach((t) => {
@@ -7,6 +8,10 @@ function switchTab(tab) {
   });
   if (tab === 'teams') loadTeams();
   if (tab === 'prompts') loadPromptsAndEvals();
+  if (tab === 'arch' && !archRendered && window.mermaid) {
+    archRendered = true;
+    window.mermaid.run({ querySelector: '#view-arch .mermaid' });
+  }
 }
 
 function renderTraceRow(t) {
@@ -59,8 +64,10 @@ async function loadMetrics() {
 
   document.getElementById('trace-rows').innerHTML = (data.recent_traces || []).map(renderTraceRow).join('');
 
-  const labels = (data.spend_by_team || []).map((t) => t.team_name);
-  const values = (data.spend_by_team || []).map((t) => t.spent_inr);
+  const topTeams = (data.spend_by_team || []).filter((t) => Number(t.spent_inr) > 0).slice(0, 8);
+  const chartTeams = topTeams.length ? topTeams : (data.spend_by_team || []).slice(0, 6);
+  const labels = chartTeams.map((t) => t.team_name.replace('eval-team-', 'team-'));
+  const values = chartTeams.map((t) => Number(t.spent_inr));
   const ctx = document.getElementById('spendChart').getContext('2d');
   if (spendChart) spendChart.destroy();
   spendChart = new Chart(ctx, {
@@ -76,10 +83,12 @@ async function loadMetrics() {
       }],
     },
     options: {
+      responsive: true,
+      maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
-        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+        y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
       },
     },
   });
