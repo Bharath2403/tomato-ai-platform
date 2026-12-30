@@ -205,16 +205,20 @@ document.getElementById('create-prompt-form').addEventListener('submit', async (
   loadPromptsAndEvals();
 });
 
-// Live SSE feed
-const evtSource = new EventSource('/api/dashboard/stream');
-evtSource.onmessage = (event) => {
-  try {
-    const trace = JSON.parse(event.data);
-    const tbody = document.getElementById('trace-rows');
-    tbody.insertAdjacentHTML('afterbegin', renderTraceRow(trace));
-    while (tbody.children.length > 25) tbody.removeChild(tbody.lastChild);
-  } catch (_) {}
-};
+// Live SSE feed (skipped if browser tab is hidden to save serverless memory)
+if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+  const evtSource = new EventSource('/api/dashboard/stream');
+  evtSource.onmessage = (event) => {
+    try {
+      const trace = JSON.parse(event.data);
+      const tbody = document.getElementById('trace-rows');
+      tbody.insertAdjacentHTML('afterbegin', renderTraceRow(trace));
+      while (tbody.children.length > 25) tbody.removeChild(tbody.lastChild);
+    } catch (_) {}
+  };
+}
 
 loadMetrics();
-setInterval(loadMetrics, 10000);
+setInterval(() => {
+  if (!document.hidden) loadMetrics();
+}, 15000);
