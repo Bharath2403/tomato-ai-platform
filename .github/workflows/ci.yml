@@ -19,4 +19,6 @@ jobs:
       - name: Syntax check
         run: python -m compileall -q .
       - name: Run unit tests
-        run: pytest tests/test_guardrails.py tests/test_routing.py tests/test_budget_and_eval.py tests/test_cache_and_mcp.py tests/test_agent_tools.py -v
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/test_guardrails.py tests/test_routing.py tests/test_budget_and_eval.py tests/test_cache_and_mcp.py tests/test_agent_tools.py -v
